@@ -206,3 +206,12 @@ config/secrets.py
 *.bak
 *.backup
 *.orig
+
+# Claude Code specific files
+.claude/
+CLAUDE.md
+
+# Development and testing files
+app/models_new.py
+app/api/routes_v2.py
+nul

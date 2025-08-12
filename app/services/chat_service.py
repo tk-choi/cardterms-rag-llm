@@ -2,7 +2,7 @@ import uuid
 import logging
 from typing import Dict, Any
 from app.core import OpenAIProvider, RAGPipeline
-from app.models import ChatMessage, ChatResponse
+from app.schemas import QuestionRequest, AnswerResponse
 from config.settings import settings
 
 logger = logging.getLogger(__name__)
@@ -22,24 +22,24 @@ class ChatService:
         """Process and index documents"""
         await self.rag_pipeline.process_documents()
     
-    async def chat(self, chat_message: ChatMessage) -> ChatResponse:
+    async def chat(self, question_request: QuestionRequest) -> AnswerResponse:
         """Process a chat message and return response"""
         try:
             # Generate or use existing session ID
-            session_id = chat_message.session_id or str(uuid.uuid4())
+            session_id = question_request.session_id or str(uuid.uuid4())
             
             if session_id not in self.sessions:
                 self.sessions[session_id] = {"history": []}
             
             # Retrieve relevant documents
-            relevant_docs = await self.rag_pipeline.retrieve_relevant_docs(chat_message.message)
+            relevant_docs = await self.rag_pipeline.retrieve_relevant_docs(question_request.question)
             context, sources = await self.rag_pipeline.get_context_from_docs(relevant_docs)
             
             # Prepare messages for LLM
             system_prompt = self._create_system_prompt(context)
             messages = [
                 {"role": "system", "content": system_prompt},
-                {"role": "user", "content": chat_message.message}
+                {"role": "user", "content": question_request.question}
             ]
             
             # Add conversation history
@@ -58,7 +58,7 @@ class ChatService:
             
             # Update session history
             self.sessions[session_id]["history"].extend([
-                {"role": "user", "content": chat_message.message},
+                {"role": "user", "content": question_request.question},
                 {"role": "assistant", "content": response}
             ])
             
@@ -66,16 +66,17 @@ class ChatService:
             if len(self.sessions[session_id]["history"]) > 20:
                 self.sessions[session_id]["history"] = self.sessions[session_id]["history"][-20:]
             
-            return ChatResponse(
-                response=response,
+            return AnswerResponse(
+                answer=response,
                 sources=sources,
                 session_id=session_id
             )
             
         except Exception as e:
             logger.error(f"Error processing chat message: {e}")
-            return ChatResponse(
-                response="죄송합니다. 현재 서비스에 문제가 발생했습니다. 잠시 후 다시 시도해주세요.",
+            return AnswerResponse(
+                answer="",
+                error="죄송합니다. 현재 서비스에 문제가 발생했습니다. 잠시 후 다시 시도해주세요.",
                 sources=[],
                 session_id=session_id or str(uuid.uuid4())
             )

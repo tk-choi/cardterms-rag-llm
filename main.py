@@ -3,6 +3,7 @@ import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.api import router
+from app.api.routes_v2 import router_v2
 from config.settings import settings
 
 # Configure logging
@@ -12,11 +13,17 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-# Create FastAPI app
+# Force complete schema regeneration
+import time
+app_id = str(int(time.time()))
+
 app = FastAPI(
-    title="BC Card Chatbot API",
-    description="RAG-powered chatbot for BC Card terms of service",
-    version="1.0.0"
+    title=f"BC Card Q&A Chatbot {app_id}",
+    description="Question/Answer format RAG chatbot for BC Card services - FRESH INSTANCE",
+    version="4.0.0",
+    openapi_url=f"/openapi_{app_id}.json",
+    docs_url=f"/docs_{app_id}",
+    redoc_url=f"/redoc_{app_id}"
 )
 
 # Add CORS middleware
@@ -29,7 +36,8 @@ app.add_middleware(
 )
 
 # Include API routes
-app.include_router(router, prefix="/api/v1")
+app.include_router(router)
+app.include_router(router_v2)  # Add V2 routes with fresh schema
 
 
 @app.get("/")
@@ -41,7 +49,7 @@ if __name__ == "__main__":
     uvicorn.run(
         "main:app",
         host=settings.api_host,
-        port=settings.api_port,
+        port=8000,  # Force port 8000 for consistency
         reload=True,
         log_level=settings.log_level.lower()
     )

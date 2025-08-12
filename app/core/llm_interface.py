@@ -23,7 +23,7 @@ class OpenAIProvider(LLMInterface):
     
     async def generate_response(self, messages: List[Dict[str, str]], **kwargs) -> str:
         response = await self.client.chat.completions.create(
-            model=kwargs.get("model", "gpt-3.5-turbo"),
+            model=kwargs.get("model", "gpt-4o"),
             messages=messages,
             max_tokens=kwargs.get("max_tokens", 1500),
             temperature=kwargs.get("temperature", 0.7)

@@ -1,5 +1,5 @@
 from fastapi import APIRouter, HTTPException, BackgroundTasks
-from app.models import ChatMessage, ChatResponse, HealthResponse
+from app.schemas import QuestionRequest, AnswerResponse, StatusResponse
 from app.services import ChatService
 import logging
 
@@ -13,26 +13,33 @@ chat_service = ChatService()
 async def startup_event():
     """Initialize services on startup"""
     try:
+        # Debug: Check what model fields we have
+        logger.info(f"QuestionRequest fields: {QuestionRequest.model_fields}")
         await chat_service.initialize()
         logger.info("Chat service initialized successfully")
     except Exception as e:
         logger.error(f"Failed to initialize chat service: {e}")
 
 
-@router.get("/health", response_model=HealthResponse)
+@router.get("/health", response_model=StatusResponse)
 async def health_check():
     """Health check endpoint"""
-    return HealthResponse(status="healthy")
+    return StatusResponse(status="healthy")
 
 
-@router.post("/chat", response_model=ChatResponse)
-async def chat(message: ChatMessage):
-    """Chat endpoint for BC Card queries"""
+@router.post("/chat", response_model=AnswerResponse)
+async def chat_new(request: QuestionRequest):
+    """NEW Chat endpoint for BC Card queries with question/answer format"""
     try:
-        response = await chat_service.chat(message)
+        # Force complete type validation
+        logger.info(f"NEW ENDPOINT - Received request: {request}")
+        logger.info(f"NEW ENDPOINT - Question: {request.question}")
+        logger.info(f"NEW ENDPOINT - Request type: {type(request)}")
+        response = await chat_service.chat(request)
+        logger.info(f"NEW ENDPOINT - Response: {response}")
         return response
     except Exception as e:
-        logger.error(f"Chat endpoint error: {e}")
+        logger.error(f"NEW ENDPOINT - Chat error: {e}")
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
@@ -55,3 +62,11 @@ async def get_session_info(session_id: str):
         return {"session_id": session_id, "message_count": history_count // 2}
     else:
         raise HTTPException(status_code=404, detail="Session not found")
+
+
+@router.post("/test-chat")
+async def test_chat(data: QuestionRequest):
+    """Test endpoint to debug model"""
+    logger.info(f"Received data: {data}")
+    logger.info(f"Question: {data.question}")
+    return {"received": data.question, "session": data.session_id}

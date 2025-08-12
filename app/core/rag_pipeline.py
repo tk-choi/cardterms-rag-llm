@@ -51,7 +51,7 @@ class RAGPipeline:
             
             if os.path.exists(bc_card_path):
                 for filename in os.listdir(bc_card_path):
-                    if filename.endswith('.md'):
+                    if filename.endswith('.md') and filename != 'README.md':
                         file_path = os.path.join(bc_card_path, filename)
                         logger.info(f"Processing document: {file_path}")
                         
